@@ -279,6 +279,9 @@ function fillSelect(id, label, all, idx, cur){
   el.innerHTML = '<option value="">' + label + '</option>' + Object.keys(vals).sort().map(function(v){ return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v) + ' (' + vals[v] + ')</option>'; }).join('');
 }
 
+// sheet me Sr No. na ho to apna 1,2,3… lagao
+function needSr(d){ return colIndex(d, ['srno', 'sno', 'serialno', 'srnumber']) === -1; }
+
 function renderTable(){
   var d = state.data[state.tab], wrap = document.getElementById('wrap');
   if (!wrap || !d) return;
@@ -312,15 +315,16 @@ function renderTable(){
   document.getElementById('stats').innerHTML = 'Showing <b>' + rows.length + '</b> / ' + d.rows.length;
 
   var srtNow = state.sort[state.tab];
-  var head = '<tr>' + d.columns.map(function(c, i){
+  var sr = needSr(d);
+  var head = '<tr>' + (sr ? '<th class="sticky">Sr No.</th>' : '') + d.columns.map(function(c, i){
     var on = !!cf[c.name] || (srtNow && srtNow.name === c.name);
     return '<th' + (i < FREEZE_COLS ? ' class="sticky"' : '') + '><div class="th-in"><span>' + esc(c.name) + '</span>' +
       '<button type="button" class="fbtn' + (on ? ' on' : '') + '" data-ci="' + i + '" aria-label="' + esc(c.name) + ' filter">' +
       (srtNow && srtNow.name === c.name ? (srtNow.dir > 0 ? '▲' : '▼') : '▾') + '</button></div></th>';
   }).join('') + '<th>Sheet</th></tr>';
   var sheetUrl = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit#gid=' + cfg.gid + '&range=A';
-  var body = rows.map(function(r){
-    return '<tr>' + r.c.map(function(v, i){
+  var body = rows.map(function(r, n){
+    return '<tr>' + (sr ? '<td class="sticky num">' + (n + 1) + '</td>' : '') + r.c.map(function(v, i){
       var cls = []; if (i < FREEZE_COLS) cls.push('sticky'); if (isNumCol(d.columns[i].name)) cls.push('num');
       return '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + cellHtml(d.columns[i].name, v) + '</td>';
     }).join('') + '<td><a class="open" href="' + sheetUrl + r.r + '" target="_blank" rel="noopener">↗ Open</a></td></tr>';
@@ -332,9 +336,9 @@ function renderTable(){
 }
 function applySticky(){
   var tbl = document.querySelector('#wrap table'); if (!tbl) return;
-  var hc = tbl.querySelector('thead tr').children, lefts = [], a = 0;
-  for (var k = 0; k < FREEZE_COLS && k < hc.length; k++) { lefts.push(a); a += hc[k].getBoundingClientRect().width; }
-  Array.prototype.forEach.call(tbl.querySelectorAll('tr'), function(tr){ for (var y = 0; y < FREEZE_COLS && y < tr.children.length; y++) tr.children[y].style.left = lefts[y] + 'px'; });
+  var hc = tbl.querySelector('thead tr').children, lefts = [], a = 0, fz = FREEZE_COLS + (needSr(state.data[state.tab]) ? 1 : 0);
+  for (var k = 0; k < fz && k < hc.length; k++) { lefts.push(a); a += hc[k].getBoundingClientRect().width; }
+  Array.prototype.forEach.call(tbl.querySelectorAll('tr'), function(tr){ for (var y = 0; y < fz && y < tr.children.length; y++) tr.children[y].style.left = lefts[y] + 'px'; });
 }
 window.addEventListener('resize', applySticky);
 
