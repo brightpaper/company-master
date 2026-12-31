@@ -316,9 +316,7 @@ function renderTable(){
   var execs = {}; if (iExec >= 0) rows.forEach(function(r){ if (r.c[iExec]) execs[r.c[iExec]] = 1; });
   document.getElementById('kpis').innerHTML =
     '<div class="kpi"><span>Parties</span><b>' + rows.length + '</b></div>' +
-    (iExec >= 0 ? '<div class="kpi"><span>Sales Exe</span><b>' + Object.keys(execs).length + '</b></div>' : '') +
-    (iMonthly >= 0 ? '<div class="kpi"><span>Monthly Limit (total)</span><b>' + lakh(sum(iMonthly)) + '</b></div>' : '') +
-    (iTotal >= 0 ? '<div class="kpi"><span>Total Limit (total)</span><b>' + lakh(sum(iTotal)) + '</b></div>' : '');
+    (iExec >= 0 ? '<div class="kpi"><span>Sales Exe</span><b>' + Object.keys(execs).length + '</b></div>' : '');
   document.getElementById('stats').innerHTML = 'Showing <b>' + rows.length + '</b> / ' + d.rows.length;
 
   var srtNow = state.sort[state.tab];
