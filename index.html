@@ -92,6 +92,8 @@ var SHEET_ID = '1GYKEySqTUHxSF2b31kLr4L0YNYBlOJsFXQagnFYXx4U';    // customer MA
 var API_KEY  = 'AIzaSyB01TJqjhi-Ha09BN7uFYEde5Mu8dlDkUI';          // wahi Sheets API key (Surat Instant wali)
 var TABS = [
   { key: 'cm',  label: 'Company Master', sheet: 'Company Master', gid: 1845261624 },
+  // Active Parties = Company Master, lekin Status me "DND (Do Not Deal)" wali parties hata ke
+  { key: 'act', label: 'Active Parties', sheet: 'Company Master', gid: 1845261624, hideStatus: /dnd|do\s*not\s*deal/i },
   { key: 'dnd', label: 'Do Not Deal',    sheet: 'Do Not Deal',    gid: 764343408 },
   { key: 'nil', label: 'Nill Companies', sheet: 'Nill Companies', gid: 1539631517 }
 ];
@@ -148,7 +150,12 @@ function load(){
   var cfg = tabCfg(), key = cfg.key;
   state.loading = true; setUpd('Loading…');
   return Promise.all([getValues(cfg.sheet), getHidden(cfg.sheet)]).then(function(res){
-    var d = parseSheet(res[0], res[1]); d._at = Date.now(); state.data[key] = d; state.loading = false;
+    var d = parseSheet(res[0], res[1]);
+    if (cfg.hideStatus) {                                   // Active Parties: DND wali rows hatao
+      var iSt = colIndex(d, ['status']);
+      if (iSt >= 0) d.rows = d.rows.filter(function(r){ return !cfg.hideStatus.test(r.c[iSt] || ''); });
+    }
+    d._at = Date.now(); state.data[key] = d; state.loading = false;
     if (key === state.tab) renderTable();
   }).catch(function(err){
     state.loading = false; setUpd(''); toast(err.message || 'Data nahi aaya');
